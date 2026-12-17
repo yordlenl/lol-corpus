@@ -64,6 +64,8 @@ describe('解析語音台詞頁', () => {
     expect(isSpoken('"Hi!"')).toBe(true);
     expect(isSpoken('Ahri laughs.')).toBe(false);
     expect(isSpoken('"…"')).toBe(false);
+    expect(isSpoken('A stripped-down version of "GIANTS" plays.')).toBe(false);
+    expect(isSpoken('"He plays well."')).toBe(true);
     expect(decodeEntities('Kai&#39;Sa &amp; Vi&#x2019;s')).toBe("Kai'Sa & Vi’s");
   });
 });

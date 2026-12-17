@@ -13,7 +13,7 @@ const VOICES: ChampionVoices = {
       name: 'Classic',
       lines: [
         line('Movement / Moving', '"The world is mine to discover."', 'move0.ogg', 'coven0.ogg'),
-        { ...line('First Encounter', '"Yasuo! I knew fate would bring us together again."', 'yasuo.ogg'), group: 'First Encounter with Yasuo' },
+        { ...line('First Encounter', '"Yasuo! I knew fate would bring us together again."', 'yasuo.ogg'), group: 'First Encounter with Yasuo', zh_CN: '亚索！我就知道命运会让我们重逢。', zh_TW: '犽宿！我就知道命運會讓我們重逢。' },
         ...Array.from({ length: 70 }, (_, i) => line('Attack / Attacking', `"Attack number ${i}."`, `attack${i}.ogg`)),
       ],
     },
@@ -102,6 +102,18 @@ describe('全部英文語音', () => {
     await el.updateComplete;
     expect(el.querySelectorAll('.voice-line')).toHaveLength(1);
     expect(matchesLine(line('x', "\"I'm here.\"", 'a.ogg'), 'i’m')).toBe(true);
+  });
+
+  it('有國服台詞的顯示中文，沒有的只有英文；用中文也找得到', async () => {
+    const el = await mount();
+    expect(el.querySelector('.voice-count')?.textContent).toBe('72 句，1 句有中文');
+    expect(el.querySelector('lol-trilingual')?.text).toMatchObject({ zh_TW: '', zh_CN: '' });
+    const input = el.querySelector<HTMLInputElement>('.voice-search')!;
+    input.value = '命運';
+    input.dispatchEvent(new InputEvent('input'));
+    await el.updateComplete;
+    expect(el.querySelectorAll('.voice-line')).toHaveLength(1);
+    expect(el.querySelector('lol-trilingual')?.text?.zh_TW).toBe('犽宿！我就知道命運會讓我們重逢。');
   });
 
   it('連 LoL Wiki 播放，同時只播一句；再按一次停止；播不出來有提示', async () => {

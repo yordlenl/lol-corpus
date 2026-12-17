@@ -188,6 +188,9 @@ export interface VoiceLine {
   /** 更細的情境，例如「First Encounter with Yasuo」 */
   group?: string;
   text: string;
+  /** 國服配音念的中文（逐字稿）；對不上的沒有這兩欄。繁中由簡中轉換，專有名詞用台服譯名 */
+  zh_CN?: string;
+  zh_TW?: string;
   /** 同一句在不同造型各錄一次時有好幾個 */
   audio: VoiceAudio[];
 }

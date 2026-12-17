@@ -22,8 +22,12 @@ const attr = (tag: string, name: string) => {
 
 const clean = (text: string) => decodeEntities(text).replace(/[\s​]+/g, ' ').replace(/ ([,.!?])(?=\s|$|")/g, '$1').trim();
 
-/** 只留有說話的：文字裡要有引號包起來的句子，而且句子裡有英文字母 */
-export const isSpoken = (text: string) => /["“][^"”]*[A-Za-z]{2}/.test(text);
+/** 只留有說話的：文字裡要有引號包起來的句子，而且句子裡有英文字母；「播放某首歌」的說明（引號裡是歌名）不算 */
+export function isSpoken(text: string): boolean {
+  if (!/["“][^"”]*[A-Za-z]{2}/.test(text)) return false;
+  const outside = text.replace(/["“][^"”]*["”]/g, '');
+  return !/\b(plays|version of|mix of|instrumental)\b/i.test(outside);
+}
 
 interface OpenItem {
   /** 在頁面上的先後（對話的下一句是子項目，會比外層先結束，最後照這個排回來） */

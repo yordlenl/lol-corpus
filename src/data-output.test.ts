@@ -260,6 +260,18 @@ describe('語音台詞', () => {
     expect(lines.length).toBeGreaterThan(42000);
   });
 
+  it('國服台詞：簡中、繁中成對；人名地名用台服譯名，繁中那行沒有簡體字', () => {
+    const translated = lines.filter((l) => l.zh_CN || l.zh_TW);
+    expect(translated.length).toBeGreaterThan(3000);
+    for (const l of translated) {
+      expect(l.zh_CN && l.zh_TW, l.text).toBeTruthy();
+      expect(findSimplified(l.zh_TW!), l.zh_TW).toEqual([]);
+      expect(l.zh_TW, l.text).not.toMatch(/德瑪西亞|祖安|艾歐尼亞|恕瑞瑪/);
+    }
+    const yasuo = voices.find((v) => v.champion === 'Yasuo')!.sets.flatMap((s) => s.lines);
+    expect(yasuo.find((l) => l.text === '"It\'s just death. Nothing serious."')).toMatchObject({ zh_CN: '死亡而已，没什么大不了的。', zh_TW: '死亡而已，沒什麼大不了的。' });
+  });
+
   it('每句都有台詞和音檔，文字裡沒有殘留的網頁標籤或符號碼', () => {
     for (const l of lines) {
       expect(l.text && l.section && l.audio.length, l.text).toBeTruthy();

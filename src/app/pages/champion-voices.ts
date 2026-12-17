@@ -13,10 +13,10 @@ const PAGE = 60;
 /** 大情境（斜線前面那段），例如「Movement / First Move」→「Movement」 */
 const topOf = (line: VoiceLine) => line.section.split(' / ')[0];
 
-/** 搜尋：每個字都要出現在台詞裡（不分大小寫、直彎引號都可以） */
+/** 搜尋：每個字都要出現在台詞裡（英文不分大小寫、直彎引號都可以；中文也能找） */
 export function matchesLine(line: VoiceLine, query: string): boolean {
   const plain = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'");
-  const text = plain(line.text);
+  const text = plain([line.text, line.zh_TW, line.zh_CN].filter(Boolean).join(' '));
   return plain(query).split(/\s+/).filter(Boolean).every((word) => text.includes(word));
 }
 
@@ -111,7 +111,7 @@ export class ChampionVoiceList extends LightElement {
     return html`<li class="voice-line">
       ${this.playButton(main, '')}
       <div class="voice-text">
-        <lol-trilingual .text=${{ en: line.text, zh_TW: '', zh_CN: '' }} .source=${source} compact></lol-trilingual>
+        <lol-trilingual .text=${{ en: line.text, zh_TW: line.zh_TW ?? '', zh_CN: line.zh_CN ?? '' }} .source=${source} compact></lol-trilingual>
         ${rest.length
           ? html`<div class="voice-others">${rest.map((a, i) => this.playButton(a, a.skin ? skinLabel(a.skin, this.champion) : `版本 ${i + 2}`))}</div>`
           : nothing}
@@ -131,6 +131,7 @@ export class ChampionVoiceList extends LightElement {
     const set = voices.sets[Math.min(this.set, voices.sets.length - 1)];
     const sections = [...new Set(set.lines.map(topOf))];
     const section = sections.includes(this.section) ? this.section : sections[0];
+    const translated = set.lines.filter((l) => l.zh_CN).length;
     const query = this.query.trim();
     // 有搜尋就找這一組的全部情境
     const found = set.lines.filter((l) => (query ? matchesLine(l, query) : topOf(l) === section));
@@ -148,7 +149,7 @@ export class ChampionVoiceList extends LightElement {
     return html`<section class="voice-list">
       <header class="voice-head">
         <h2>全部英文語音</h2>
-        <span class="voice-count">${set.lines.length} 句</span>
+        <span class="voice-count">${set.lines.length} 句${translated ? `，${translated} 句有中文` : ''}</span>
         ${voices.sets.length > 1
           ? html`<select class="client-select voice-set" aria-label="造型語音" @change=${(e: Event) => this.pickSet(Number((e.target as HTMLSelectElement).value))}>
               ${voices.sets.map((s, i) => html`<option value=${i} ?selected=${i === this.set}>${skinLabel(s.name, c)}（${s.lines.length}）</option>`)}
@@ -157,7 +158,7 @@ export class ChampionVoiceList extends LightElement {
         <input
           class="client-search voice-search"
           type="search"
-          placeholder="搜尋台詞（英文）"
+          placeholder="搜尋台詞（中文或英文）"
           .value=${this.query}
           @input=${(e: InputEvent) => {
             this.query = (e.target as HTMLInputElement).value;
@@ -178,6 +179,7 @@ export class ChampionVoiceList extends LightElement {
         : nothing}
       <p class="voice-credit">
         台詞轉錄與原聲來自 <a href=${voices.source} target="_blank" rel="noopener">League of Legends Wiki</a>（CC BY-SA 3.0），語音權利屬於 Riot Games。播放時連網，不會存在裝置上。
+        中文是國服配音的台詞，由玩家整理的逐字稿配對，對不上的留空；繁中由簡中轉換，人名、地名用台服譯名。
       </p>
     </section>`;
   }
