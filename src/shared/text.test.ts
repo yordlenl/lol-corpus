@@ -41,5 +41,9 @@ describe('韓文的漢字標註', () => {
     const text = `${ruby('最大', '최대')} 2${ruby('名', '명')}`;
     expect(rubyToReading(text)).toBe('최대 2명');
     expect(rubyToBase(text)).toBe('最大 2名');
+    // 外來語：上面標的是英文，換回來還是諺文
+    const loan = `${ruby('스킬', 'skill')} ${ruby('被害', '피해')}`;
+    expect(rubyToReading(loan)).toBe('스킬 피해');
+    expect(rubyToBase(loan)).toBe('스킬 被害');
   });
 });

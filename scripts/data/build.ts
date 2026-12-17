@@ -198,8 +198,8 @@ async function main() {
   const koRunes = buildRunes(withKo(runeTrees, ko.runeTrees), withKo(perks, ko.perks), withKo(perkStyles, ko.perkStyles), noTag);
   const koSpells = buildSummoners({ en: summoners.en.data, zh_TW: summoners.zh_TW.data, zh_CN: ko.summoners }, noTag);
 
-  const hanja = await createHanjaConverter(CACHE_DIR, championIds.map((id) => ko.champions[id].name));
-  const toMixed = (text: Rich) => hanja.convertRich(text);
+  const hanja = await createHanjaConverter(CACHE_DIR, championIds.map((id): [string, string] => [ko.champions[id].name, championFull.en.data[id].name]));
+  const toMixed = (text: Rich, en: string) => hanja.convertRich(text, en);
   let koTexts = attachKo(champions, koChampions, toMixed);
   koTexts += attachKo(summaries, koSummaries, toMixed);
   koTexts += attachKo(skinData.cards, koSkinData.cards, toMixed);
@@ -392,8 +392,9 @@ async function main() {
   const byCount = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n}\t${k}`).join('\n');
   await writeFile(join(CACHE_DIR, 'hanja-converted.txt'), byCount(hanja.stats.converted));
   await writeFile(join(CACHE_DIR, 'hanja-kept.txt'), byCount(hanja.stats.kept));
+  await writeFile(join(CACHE_DIR, 'loanwords.txt'), byCount(hanja.stats.loans));
   const total = [...hanja.stats.converted.values()].reduce((a, b) => a + b, 0);
-  console.log(`韓文：${koTexts} 段；漢字詞 ${hanja.stats.converted.size} 種、共轉 ${total} 處（清單在 .cache/hanja-converted.txt）`);
+  console.log(`韓文：${koTexts} 段；漢字詞 ${hanja.stats.converted.size} 種、共轉 ${total} 處（清單在 .cache/hanja-converted.txt）；外來語 ${hanja.stats.loans.size} 種、共標 ${[...hanja.stats.loans.values()].reduce((a, b) => a + b, 0)} 處`);
   console.log(`耗時 ${((Date.now() - started) / 1000).toFixed(1)} 秒`);
 }
 

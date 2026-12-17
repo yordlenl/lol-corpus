@@ -198,25 +198,32 @@ describe('韓文（漢諺混寫，只顯示）', () => {
     expect(meta.counts.koreanTexts).toBeGreaterThan(20000);
   });
 
-  it('英雄名是官方韓文原文，沒有被轉成漢字；稱號裡的漢字詞有轉', () => {
+  it('英雄名是官方韓文原文，沒有被轉成漢字，上面標英文名；稱號裡的漢字詞有轉', () => {
     const lux = champions.find((c) => c.id === 'Lux')!;
-    expect(lux.name.ko).toBe('럭스');
+    expect(parts(lux.name.ko)).toEqual([['럭스', 'Lux']]);
     expect(parts(lux.title.ko)).toEqual([['光明', '광명'], '의 ', ['少女', '소녀']]);
     const leeSin = champions.find((c) => c.id === 'LeeSin')!;
-    expect(leeSin.name.ko).toBe('리 신');
+    expect(parts(leeSin.name.ko)).toEqual([['리 신', 'Lee Sin']]);
   });
 
   it('台詞沒有官方韓文，不放', () => {
     expect(champions.every((c) => c.quotes.every((q) => !q.text.ko))).toBe(true);
   });
 
-  it('每個標註都是「漢字配同樣字數的諺文」，沒有殘缺的標註符號', () => {
+  it('每個標註不是「漢字配同樣字數的諺文」，就是「諺文外來語配原文」，沒有殘缺的標註符號', () => {
     let count = 0;
+    let loans = 0;
     for (const text of koTexts()) {
       const plain = richToPlain(text);
       for (const part of rubyParts(plain)) {
         if (typeof part === 'string') {
           expect(part, plain).not.toMatch(/[\uFFF9-\uFFFB]/);
+          continue;
+        }
+        if (/[가-힣]/.test(part[0])) {
+          loans++;
+          expect(part[0], plain).toMatch(/^[가-힣0-9 ]+$/);
+          expect(part[1], plain).toMatch(/^[A-Za-z][A-Za-zÀ-ž '’.&-]*$/);
           continue;
         }
         count++;
@@ -228,6 +235,7 @@ describe('韓文（漢諺混寫，只顯示）', () => {
       if (typeof text !== 'string') for (const run of text) expect(rubyParts(typeof run === 'string' ? run : run[0]).join('')).not.toMatch(/[\uFFF9-\uFFFB]/);
     }
     expect(count).toBeGreaterThan(50000);
+    expect(loans).toBeGreaterThan(40000);
   });
 
   it('照遊戲裡的意思選字：再使用待機時間的「待機」、敵人的「敵」', () => {
@@ -236,6 +244,21 @@ describe('韓文（漢諺混寫，只顯示）', () => {
     expect(all).not.toContain(ruby('大氣', '대기'));
     expect(all).toContain(ruby('敵', '적'));
     expect(all).not.toContain(ruby('童顔', '동안'));
+  });
+});
+
+describe('韓文外來語', () => {
+  const top = (text: Rich | undefined) => rubyParts(richToPlain(text ?? '')).filter((p) => typeof p !== 'string');
+
+  it('스킬、에너지、레벨 上面標英文；同一句的漢字詞照樣標諺文', () => {
+    const passive = champions.find((c) => c.id === 'Lux')!.passive.description.ko;
+    expect(top(passive)).toEqual(expect.arrayContaining([['스킬', 'skill'], ['에너지', 'energy'], ['레벨', 'level'], ['攻擊', '공격']]));
+  });
+
+  it('固有詞不會被當成外來語：「～라면」（如果）不是 ramen、「쓰러트리다」（打倒）裡沒有 tree', () => {
+    const text = JSON.stringify(champions);
+    expect(text).not.toContain(ruby('라면', 'ramen'));
+    for (const c of champions) for (const s of c.skins) for (const [ko] of top(s.description?.ko)) expect(['어둠', '겨울', '바다', '사랑', '나무']).not.toContain(ko);
   });
 });
 

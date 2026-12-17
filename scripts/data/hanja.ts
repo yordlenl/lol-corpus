@@ -7,6 +7,8 @@
 import { ruby, rubyToReading, richToPlain } from '../../src/shared/text.ts';
 import type { Rich } from '../../src/shared/types.ts';
 import { HANJA_CONTEXT, HANJA_OVERRIDES } from './hanja-table.ts';
+import { findLoanwords, type LoanSpan } from './loanwords.ts';
+import { type Loanword, LOANWORDS } from './loanword-table.ts';
 
 /** 斷詞結果的一個詞：str 是詞的原形，position、length 是它在原文裡的位置 */
 export interface KoToken {
@@ -97,28 +99,39 @@ export interface HanjaStats {
   converted: Map<string, number>;
   /** 沒轉的詞（詞/詞性）各出現幾次 */
   kept: Map<string, number>;
+  /** 「外來語→原文」各標了幾次 */
+  loans: Map<string, number>;
 }
 
 export class HanjaConverter {
-  readonly stats: HanjaStats = { converted: new Map(), kept: new Map() };
+  readonly stats: HanjaStats = { converted: new Map(), kept: new Map(), loans: new Map() };
   private cache = new Map<string, Span[]>();
   private tokenize: KoTokenizer;
   private dict: HanjaDict;
   private keep: Set<string>;
   private overrides: Record<string, string>;
   private context: Array<[string, RegExp, string]>;
+  private loanwords: Loanword[];
+  private tokens = new Map<string, KoToken[]>();
 
-  /** keep：不轉的詞（英雄名之類的專有名詞） */
+  /** keep：不轉漢字的詞（英雄名之類的專有名詞）；給 [韓文, 英文] 的話，上面會標英文名 */
   constructor(
     tokenize: KoTokenizer,
     dict: HanjaDict,
-    keep: Iterable<string> = [],
+    keep: Iterable<string | [string, string]> = [],
     overrides: Record<string, string> = HANJA_OVERRIDES,
     context: Array<[string, RegExp, string]> = HANJA_CONTEXT,
+    loanwords: Loanword[] = LOANWORDS,
   ) {
     this.tokenize = tokenize;
     this.dict = dict;
-    this.keep = new Set(keep);
+    const names = [...keep];
+    this.keep = new Set(names.map((n) => (typeof n === 'string' ? n : n[0])));
+    // 兩個字以內的英雄名容易和一般詞撞在一起（소나 也是「陣雨」），英文裡有那個名字才標
+    this.loanwords = [
+      ...names.flatMap((n) => (typeof n === 'string' ? [] : [{ word: n[0], origin: n[1], strict: n[0].replaceAll(' ', '').length <= 2 }])),
+      ...loanwords,
+    ].sort((a, b) => b.word.length - a.word.length);
     this.overrides = overrides;
     this.context = context;
   }
@@ -151,6 +164,23 @@ export class HanjaConverter {
     map.set(key, (map.get(key) ?? 0) + 1);
   }
 
+  private tokensOf(text: string): KoToken[] {
+    let tokens = this.tokens.get(text);
+    if (!tokens) this.tokens.set(text, (tokens = this.tokenize(text)));
+    return tokens;
+  }
+
+  /** 漢字和外來語的位置合在一起；重疊時取比較長的（一樣長就用漢字） */
+  private spansOf(text: string, en: string): Array<Span | LoanSpan> {
+    const hanja = this.annotate(text);
+    const overlaps = (a: { start: number; end: number }, b: { start: number; end: number }) => a.start < b.end && b.start < a.end;
+    const loans = findLoanwords(text, en, this.tokensOf(text), this.loanwords).filter((l) =>
+      hanja.every((h) => !overlaps(l, h) || l.end - l.start > h.end - h.start),
+    );
+    for (const l of loans) this.count(this.stats.loans, `${text.slice(l.start, l.end)}→${l.origin}`);
+    return [...hanja.filter((h) => loans.every((l) => !overlaps(l, h))), ...loans].sort((a, b) => a.start - b.start);
+  }
+
   /** 找出一段韓文裡要換成漢字的位置 */
   annotate(text: string): Span[] {
     const cached = this.cache.get(text);
@@ -168,7 +198,7 @@ export class HanjaConverter {
     }
     const inName = (t: KoToken) => names.some(([start, end]) => t.position < end && t.position + t.length > start);
     // 只留「原文裡的字和詞的原形一樣」的名詞類（縮約、變形的不碰）
-    const tokens = this.tokenize(text).filter(
+    const tokens = this.tokensOf(text).filter(
       (t) => CANDIDATE_TAGS.has(t.tag) && HANGUL.test(t.str) && text.substr(t.position, t.length) === t.str && !inName(t),
     );
     let i = 0;
@@ -224,15 +254,15 @@ export class HanjaConverter {
     return merged;
   }
 
-  /** 純文字：回傳帶標註的字串 */
-  convert(text: string): string {
-    return applySpans(text, this.annotate(text), 0);
+  /** 純文字：回傳帶標註的字串；en 是同一段的官方英文，給外來語確認用 */
+  convert(text: string, en = ''): string {
+    return applySpans(text, this.spansOf(text, en), 0);
   }
 
   /** 有格式的文字：整段一起斷詞，再把標註放回各個片段；跨片段的詞不轉 */
-  convertRich(rich: Rich): Rich {
+  convertRich(rich: Rich, en = ''): Rich {
     const plain = richToPlain(rich);
-    const spans = this.annotate(plain);
+    const spans = this.spansOf(plain, en);
     if (typeof rich === 'string') return check(applySpans(rich, spans, 0), plain);
     let offset = 0;
     const out = rich.map((run) => {
@@ -247,14 +277,15 @@ export class HanjaConverter {
 }
 
 /** 把落在這個片段裡的標註套上去（offset 是這個片段在整段裡的起點） */
-function applySpans(text: string, spans: Span[], offset: number): string {
+function applySpans(text: string, spans: Array<Span | LoanSpan>, offset: number): string {
   let out = '';
   let last = 0;
   for (const s of spans) {
     const start = s.start - offset;
     const end = s.end - offset;
     if (start < last || end > text.length) continue;
-    out += text.slice(last, start) + ruby(s.hanja, text.slice(start, end));
+    const ko = text.slice(start, end);
+    out += text.slice(last, start) + ('hanja' in s ? ruby(s.hanja, ko) : ruby(ko, s.origin));
     last = end;
   }
   return out + text.slice(last);

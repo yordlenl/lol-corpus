@@ -46,7 +46,7 @@ function tokenizer(tagged: string) {
   };
 }
 
-const make = (tagged: string, keep: string[] = [], overrides?: Record<string, string>) => new HanjaConverter(tokenizer(tagged), DICT, keep, overrides ?? {}, []);
+const make = (tagged: string, keep: string[] = [], overrides?: Record<string, string>) => new HanjaConverter(tokenizer(tagged), DICT, keep, overrides ?? {}, [], []);
 const show = (text: string) => text.replace(/￹([^￺]*)￺([^￻]*)￻/g, '$1($2)');
 
 describe('讀漢字詞表', () => {

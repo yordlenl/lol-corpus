@@ -23,7 +23,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * 不放韓文的情況：韓文和英文一樣（官方沒有韓文、退回英文）；那一格其實是寫死的中文（不是從官方語言檔來的）。
  * 回傳加了幾段。
  */
-export function attachKo(main: unknown, alt: unknown, convert: (text: Rich) => Rich, skipKeys: ReadonlySet<string> = new Set(['quotes'])): number {
+export function attachKo(main: unknown, alt: unknown, convert: (text: Rich, en: string) => Rich, skipKeys: ReadonlySet<string> = new Set(['quotes'])): number {
   if (Array.isArray(main)) {
     if (!Array.isArray(alt) || alt.length !== main.length) throw new Error('韓文資料的形狀和三語資料不一樣（清單長度不同）');
     return main.reduce<number>((n, item, i) => n + attachKo(item, alt[i], convert, skipKeys), 0);
@@ -34,7 +34,7 @@ export function attachKo(main: unknown, alt: unknown, convert: (text: Rich) => R
     const plain = richToPlain(ko);
     if (!plain.trim() || same(ko, main.en)) return 0;
     if (same(ko, main.zh_CN) && HAN.test(plain)) return 0;
-    main.ko = convert(ko);
+    main.ko = convert(ko, richToPlain(main.en));
     return 1;
   }
   let n = 0;
@@ -45,8 +45,8 @@ export function attachKo(main: unknown, alt: unknown, convert: (text: Rich) => R
   return n;
 }
 
-/** 準備漢字轉換：下載 Kiwi 的語言模型和漢字詞表（放在 .cache/），names 是不轉的專有名詞（英雄名） */
-export async function createHanjaConverter(cacheDir: string, names: string[]): Promise<HanjaConverter> {
+/** 準備漢字轉換：下載 Kiwi 的語言模型和漢字詞表（放在 .cache/），names 是英雄名 [韓文, 英文]：不轉漢字，上面標英文 */
+export async function createHanjaConverter(cacheDir: string, names: Array<[string, string]>): Promise<HanjaConverter> {
   const kiwiDir = join(cacheDir, 'kiwi');
   const modelDir = join(kiwiDir, 'models', 'cong', 'base');
   if (!existsSync(join(modelDir, 'cong.mdl'))) {
@@ -62,7 +62,7 @@ export async function createHanjaConverter(cacheDir: string, names: string[]): P
     modelFiles,
     modelType: 'cong',
     // 英雄名當成專有名詞教給 Kiwi，「럭스가」才會拆成「럭스」和助詞「가」
-    userWords: names.map((word) => ({ word, tag: 'NNP' })),
+    userWords: names.map(([word]) => ({ word, tag: 'NNP' })),
   });
   const tokenize: KoTokenizer = (text) => kiwi.tokenize(text).map((t) => ({ str: t.str, tag: t.tag, position: t.position, length: t.length }));
   const dict = parseHanjaDict(await getText(HANJA_DICT_URL, join(cacheDir, 'hanja', 'hanja.txt')));

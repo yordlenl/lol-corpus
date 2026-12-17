@@ -61,6 +61,7 @@ export function richToPlain(rich: Rich): string {
 
 // ---------- 韓文的漢字標註 ----------
 // 漢諺混寫的韓文把「漢字和它上面的諺文」直接寫在文字裡：RUBY_OPEN 漢字 RUBY_MID 諺文 RUBY_CLOSE。
+// 外來語反過來：諺文照寫，上面標原文（스킬 上面標 skill）。
 // 這三個是 Unicode 專門給行間註解用的符號，遊戲文字裡不會出現。
 
 export const RUBY_OPEN = '\uFFF9';
@@ -73,7 +74,7 @@ const RUBY_PATTERN = /\uFFF9([^\uFFF9-\uFFFB]*)\uFFFA([^\uFFF9-\uFFFB]*)\uFFFB/g
 export const ruby = (base: string, reading: string) => `${RUBY_OPEN}${base}${RUBY_MID}${reading}${RUBY_CLOSE}`;
 
 /** 拆成一段一段：一般文字是字串，帶標註的是 [漢字, 諺文] */
-export function rubyParts(text: string): Array<string | [base: string, reading: string]> {
+export function rubyParts(text: string): Array<string | [base: string, top: string]> {
   const parts: Array<string | [string, string]> = [];
   let last = 0;
   for (const m of text.matchAll(RUBY_PATTERN)) {
@@ -85,8 +86,8 @@ export function rubyParts(text: string): Array<string | [base: string, reading: 
   return parts;
 }
 
-/** 去掉標註，漢字換回諺文（等於官方的韓文原文） */
-export const rubyToReading = (text: string) => text.replace(RUBY_PATTERN, '$2');
+/** 去掉標註，漢字換回諺文、外來語留諺文（等於官方的韓文原文） */
+export const rubyToReading = (text: string) => text.replace(RUBY_PATTERN, (_, base: string, top: string) => (/[가-힣]/.test(base) ? base : top));
 
-/** 去掉標註，只留漢字（漢諺混寫的純文字） */
+/** 去掉標註，只留下面那一行（漢諺混寫的純文字） */
 export const rubyToBase = (text: string) => text.replace(RUBY_PATTERN, '$1');
