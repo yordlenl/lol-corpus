@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Quote } from '../../src/shared/types.ts';
 import { convertVoice } from '../migrate-quotes.ts';
-import { type QuotesFile, validateQuotes } from './quotes.ts';
+import { type DubFile, type QuotesFile, validateDub, validateQuotes, withDub } from './quotes.ts';
 
 const WIKI = 'https://wiki.leagueoflegends.com/en-us';
 
@@ -67,5 +67,31 @@ describe('從 lol-english 轉換', () => {
     expect(q.text).toEqual({ en: '"Now, hear the silence of annihilation!"', zh_TW: '現在，聆聽湮滅的寂靜！', zh_CN: '现在，聆听湮灭的寂静！', ko: '' });
     expect(q.translation).toEqual({ en: 'original', zh_TW: 'learning', zh_CN: 'learning', ko: '' });
     expect(q.audio.ko).toBe('');
+  });
+});
+
+describe('官方國服配音', () => {
+  const dub = (lines: Record<string, string>): DubFile => ({ schema: 1, note: '', lines });
+
+  it('選用、禁用各接到同一位英雄的同一種語音；有聽寫稿就換掉簡中那行並標明', () => {
+    const pick = withDub(quote('Ahri', 'pick'), '103', dub({ 'Ahri/base/pick-1': '聪明的狐狸。' }));
+    expect(pick.audio.zh_CN).toMatch(/^https:\/\/raw\.communitydragon\.org\/.+\/zh_cn\/v1\/champion-choose-vo\/103\.ogg$/);
+    expect(pick.text).toMatchObject({ en: '"Hello."', zh_TW: '你好。', zh_CN: '聪明的狐狸。' });
+    expect(pick.translation).toMatchObject({ zh_TW: 'learning', zh_CN: 'dub' });
+  });
+
+  it('沒有聽寫稿的：有原聲，文字照舊是學習譯文', () => {
+    const ban = withDub(quote('Ahri', 'ban'), '103', dub({}));
+    expect(ban.audio.zh_CN).toContain('champion-ban-vo/103.ogg');
+    expect(ban.text.zh_CN).toBe('你好。');
+    expect(ban.translation.zh_CN).toBe('learning');
+  });
+
+  it('聽寫稿對不到台詞、混了英文或繁體字會報錯', () => {
+    const quotes = [quote('Ahri', 'pick')];
+    expect(() => validateDub(dub({ 'Ahri/base/pick-1': '来吧，试试看。' }), quotes)).not.toThrow();
+    expect(() => validateDub(dub({ 'Nobody/base/pick-1': '来吧' }), quotes)).toThrow('對不到台詞');
+    expect(() => validateDub(dub({ 'Ahri/base/pick-1': '来吧 OK' }), quotes)).toThrow('內容不對');
+    expect(() => validateDub(dub({ 'Ahri/base/pick-1': '來吧' }), quotes)).toThrow('繁體字');
   });
 });

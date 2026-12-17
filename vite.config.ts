@@ -25,10 +25,12 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{html,js,css,json,png}', 'img/client/**/*.{svg,jpg}', 'home/*.jpg'],
-        // 收藏頁的大圖（英雄卡片、造型、頭像…）不預先下載；看過的存起來，之後離線也看得到
+        // 全部語音台詞的文字不放進離線包，用到才連網讀
+        globIgnores: ['voices/**'],
+        // 收藏頁的大圖（英雄卡片、造型、頭像…）不預先下載；看過的存起來，之後離線也看得到；語音（ogg）一律連網播，不存
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/(ddragon\.leagueoflegends\.com|raw\.communitydragon\.org)\//,
+            urlPattern: /^https:\/\/(ddragon\.leagueoflegends\.com|raw\.communitydragon\.org)\/(?!.*\.ogg$)/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'collection-images',

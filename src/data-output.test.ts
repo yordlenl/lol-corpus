@@ -7,6 +7,7 @@ import { DDRAGON_VERSION } from '../scripts/data/config.ts';
 import type {
   Champion,
   ChampionSummary,
+  ChampionVoices,
   ChromaGroup,
   Collectible,
   CollectionLabels,
@@ -235,6 +236,36 @@ describe('韓文（漢諺混寫，只顯示）', () => {
     expect(all).not.toContain(ruby('大氣', '대기'));
     expect(all).toContain(ruby('敵', '적'));
     expect(all).not.toContain(ruby('童顔', '동안'));
+  });
+});
+
+describe('語音台詞', () => {
+  const voices = champions.map((c) => JSON.parse(readFileSync(new URL(`voices/${c.id}.json`, PUBLIC), 'utf8')) as ChampionVoices);
+  const lines = voices.flatMap((v) => v.sets.flatMap((s) => s.lines));
+
+  it('選用、禁用每一句都有國服原聲，連 CommunityDragon 上同一位英雄的同一種語音', () => {
+    for (const c of champions) {
+      for (const q of c.quotes) {
+        expect(q.audio.zh_CN, q.id).toMatch(new RegExp(`/zh_cn/v1/champion-${q.event === 'pick' ? 'choose' : 'ban'}-vo/${c.key}\\.ogg$`));
+      }
+    }
+    const quotes = champions.flatMap((c) => c.quotes);
+    expect(quotes.filter((q) => q.translation.zh_CN === 'dub').length).toBeGreaterThan(290);
+    expect(champions.find((c) => c.id === 'JarvanIV')!.quotes.find((q) => q.event === 'pick')!.text.zh_CN).toBe('犯我德邦者，虽远必诛！');
+  });
+
+  it('每位英雄都有一份英文語音（只有不會說話的雷珂煞是空的），來源是固定版本的 Wiki 頁', () => {
+    expect(voices.filter((v) => !v.sets.length).map((v) => v.champion)).toEqual(['RekSai']);
+    expect(voices.every((v) => /^https:\/\/wiki\.leagueoflegends\.com\/en-us\/.+\/Audio\?oldid=\d+$/.test(v.source))).toBe(true);
+    expect(lines.length).toBeGreaterThan(42000);
+  });
+
+  it('每句都有台詞和音檔，文字裡沒有殘留的網頁標籤或符號碼', () => {
+    for (const l of lines) {
+      expect(l.text && l.section && l.audio.length, l.text).toBeTruthy();
+      expect(l.text).not.toMatch(/<[a-z/]|&[a-z]+;|&#/i);
+      for (const a of l.audio) expect(a.file, l.text).toMatch(/^\S+\.(ogg|mp3|wav)$/i);
+    }
   });
 });
 

@@ -1,5 +1,7 @@
 // 台詞：讀 content/quotes.json 並檢查。檢查規則改寫自 lol-english 的 scripts/lib/voices.mjs。
 import type { Quote } from '../../src/shared/types.ts';
+import { CDRAGON } from './config.ts';
+import { findTraditional } from './chinese.ts';
 
 export interface QuotesFile {
   schema: number;
@@ -11,7 +13,7 @@ export interface QuotesFile {
 }
 
 const WIKI_HOST = 'wiki.leagueoflegends.com';
-const TRANSLATION_KINDS = new Set(['original', 'official', 'learning', '']);
+const TRANSLATION_KINDS = new Set(['original', 'official', 'learning', 'dub', '']);
 
 function isWikiUrl(value: string): boolean {
   try {
@@ -19,6 +21,40 @@ function isWikiUrl(value: string): boolean {
     return url.protocol === 'https:' && url.hostname === WIKI_HOST && !url.username && !url.password;
   } catch {
     return false;
+  }
+}
+
+/** 國服配音實際念的中文（content/quotes-dub.json）：台詞 id → 聽寫稿 */
+export interface DubFile {
+  schema: number;
+  note: string;
+  lines: Record<string, string>;
+}
+
+/**
+ * 接上官方國服配音：客戶端選角畫面的選用／禁用語音，和英文是同一位英雄的同一個事件，一一對應。
+ * 音檔連 CommunityDragon 播，不下載。有聽寫稿的，簡中那行改成配音真正念的內容；沒把握的沒有聽寫稿，照舊用學習譯文。
+ */
+export function withDub(quote: Quote, championKey: string, dub: DubFile): Quote {
+  const kind = { pick: 'choose', ban: 'ban' }[quote.event];
+  if (!kind) return quote;
+  const line = dub.lines[quote.id];
+  return {
+    ...quote,
+    text: line ? { ...quote.text, zh_CN: line } : quote.text,
+    translation: line ? { ...quote.translation, zh_CN: 'dub' } : quote.translation,
+    audio: { ...quote.audio, zh_CN: `${CDRAGON}/zh_cn/v1/champion-${kind}-vo/${championKey}.ogg` },
+  };
+}
+
+/** 聽寫稿的每一條都要對得到台詞，是簡體中文，沒有英文或角括號 */
+export function validateDub(dub: DubFile, quotes: Quote[]): void {
+  const ids = new Set(quotes.map((q) => q.id));
+  for (const [id, line] of Object.entries(dub.lines)) {
+    if (!ids.has(id)) throw new Error(`國服聽寫稿對不到台詞：${id}`);
+    if (!/\p{Script=Han}/u.test(line) || /[<>A-Za-z]/.test(line)) throw new Error(`國服聽寫稿內容不對（${id}）：${line}`);
+    const traditional = findTraditional(line);
+    if (traditional.length) throw new Error(`國服聽寫稿有繁體字（${id}）：${traditional.join('')}`);
   }
 }
 

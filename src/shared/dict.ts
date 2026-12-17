@@ -1,5 +1,5 @@
 // 查詞與「哪些字能點」的規則（略過規則沿用 lol-english）。
-import { loadDictionary } from './data.ts';
+import { loadDictionary, loadVoiceDictionary } from './data.ts';
 import type { Dictionary, LookupResult, TextContext, Wordlists } from './types.ts';
 
 let skip = new Set<string>();
@@ -23,5 +23,13 @@ export function lookupIn(dict: Dictionary, key: string): LookupResult {
 }
 
 export async function lookupWord(key: string): Promise<LookupResult> {
-  return lookupIn(await loadDictionary(), key);
+  const found = lookupIn(await loadDictionary(), key);
+  if (found.entry) return found;
+  // 語音台詞才出現的字在補充詞典裡（連網讀）；離線讀不到就當作查不到
+  try {
+    const extra = lookupIn(await loadVoiceDictionary(), key);
+    return extra.entry ? extra : found;
+  } catch {
+    return found;
+  }
 }

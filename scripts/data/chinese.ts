@@ -33,3 +33,11 @@ export function findSimplified(text: string): string[] {
   for (const ch of text) if (SIMPLIFIED_ONLY.has(ch)) found.add(ch);
   return [...found];
 }
+
+/** 繁體 → 簡體字形 */
+export const toSimplified = OpenCC.Converter({ from: 'tw', to: 'cn' });
+
+/** 找出文字裡的繁體字：轉成簡體會變、轉成繁體不變的字（「么」這種簡體正字不算，不重複） */
+export function findTraditional(text: string): string[] {
+  return [...new Set(text)].filter((ch) => toSimplified(ch) !== ch && toTraditional(ch) === ch);
+}

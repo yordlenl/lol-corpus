@@ -2,6 +2,7 @@
 import type {
   Champion,
   ChampionSummary,
+  ChampionVoices,
   ChromaGroup,
   Collectible,
   CollectibleKind,
@@ -26,16 +27,16 @@ export function corpusUrl(path: string): string {
 
 const cache = new Map<string, Promise<unknown>>();
 
-function load<T>(path: string): Promise<T> {
-  let pending = cache.get(path) as Promise<T> | undefined;
+function load<T>(path: string, dir = 'data'): Promise<T> {
+  let pending = cache.get(`${dir}/${path}`) as Promise<T> | undefined;
   if (!pending) {
-    pending = fetch(corpusUrl(`data/${path}`)).then((res) => {
+    pending = fetch(corpusUrl(`${dir}/${path}`)).then((res) => {
       if (!res.ok) throw new Error(`讀不到資料 ${path}（${res.status}）`);
       return res.json() as Promise<T>;
     });
     // 失敗的不記住，下次可以重試
-    pending.catch(() => cache.delete(path));
-    cache.set(path, pending);
+    pending.catch(() => cache.delete(`${dir}/${path}`));
+    cache.set(`${dir}/${path}`, pending);
   }
   return pending;
 }
@@ -53,6 +54,9 @@ export const loadSkinCards = () => load<SkinCard[]>('collection/skins.json');
 export const loadChromas = () => load<ChromaGroup[]>('collection/chromas.json');
 export const loadCollectibles = (kind: CollectibleKind) => load<Collectible[]>(`collection/${kind}.json`);
 export const loadCollectionLabels = () => load<CollectionLabels>('collection/labels.json');
+/** 全部英文語音台詞和它的補充詞典：不在離線包裡，用到才連網讀 */
+export const loadVoices = (id: string) => load<ChampionVoices>(`${encodeURIComponent(id)}.json`, 'voices');
+export const loadVoiceDictionary = () => load<Dictionary>('dict.json', 'voices');
 /** 專有名詞（英文，長的在前），挖空時避開 */
 export const loadNames = () => load<string[]>('names.json');
 

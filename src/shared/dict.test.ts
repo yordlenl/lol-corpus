@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { isClickable, lookupIn, setWordlists } from './dict.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { isClickable, lookupIn, lookupWord, setWordlists } from './dict.ts';
 import type { Dictionary } from './types.ts';
 
 describe('哪些字能點', () => {
@@ -33,5 +33,25 @@ describe('查詞', () => {
 
   it('沒收錄的字', () => {
     expect(lookupIn(dict, 'ahri')).toEqual({ surface: 'ahri', lemma: 'ahri', entry: null });
+  });
+});
+
+describe('查詞：主詞典沒有就查語音台詞的補充詞典', () => {
+  const dict = (words: Dictionary['words'], forms: Dictionary['forms'] = {}): Dictionary => ({ meta: { count: 0, forms: 0, rare: 0 }, forms, words });
+
+  it('主詞典有的不會去讀補充詞典；沒有的才讀；離線讀不到就當作查不到', async () => {
+    const asked: string[] = [];
+    let online = false;
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(new URL(url).pathname.split('/').slice(-2).join('/'));
+      if (url.includes('voices/') && !online) throw new Error('offline');
+      return { ok: true, json: async () => (url.includes('voices/') ? dict({ chuckle: { t: 'v. 輕聲笑' } }, { chuckles: 'chuckle' }) : dict({ attack: { t: 'n. 攻擊' } })) };
+    });
+    expect((await lookupWord('attack')).entry?.t).toBe('n. 攻擊');
+    expect(asked).toEqual(['data/dict.json']);
+    expect((await lookupWord('chuckles')).entry).toBeNull();
+    online = true;
+    expect(await lookupWord('chuckles')).toMatchObject({ lemma: 'chuckle', entry: { t: 'v. 輕聲笑' } });
+    vi.unstubAllGlobals();
   });
 });

@@ -1,11 +1,12 @@
 // 收藏 → 英雄 → 一位英雄：照客戶端的英雄頁，整頁英雄大圖當背景，左上角斜角名牌（名字和稱號），三個子欄目：
-// 技能（大圖壓暗，點圖示看那一招的三行說明）、台詞（選用／禁用）、造型（大圖、左右切換、故事介紹）。
+// 技能（大圖壓暗，點圖示看那一招的三行說明）、台詞（選用／禁用，加上全部英文語音）、造型（大圖、左右切換、故事介紹）。
 import { html, nothing } from 'lit';
 import { corpusUrl, loadChampion } from '../../shared/index.ts';
 import type { Ability, Champion, Skin, SourceRef, Spell } from '../../shared/types.ts';
 import { championSplash } from '../images.ts';
 import { LightElement } from '../light.ts';
 import { type ChampionSection, collectionHref } from '../router.ts';
+import './champion-voices.ts';
 
 const SECTIONS: Array<[ChampionSection, string]> = [
   ['skills', '技能'],
@@ -95,7 +96,10 @@ export class PageChampion extends LightElement {
   }
 
   private quotes(c: Champion) {
-    return html`<div class="champion-quotes">${c.quotes.map((q) => html`<lol-quote class="panel" .quote=${q}></lol-quote>`)}</div>`;
+    return html`<div class="champion-quotes">
+      ${c.quotes.map((q) => html`<lol-quote class="panel" .quote=${q}></lol-quote>`)}
+      <champion-voice-list .champion=${c}></champion-voice-list>
+    </div>`;
   }
 
   private skinHref(c: Champion, skin: Skin) {

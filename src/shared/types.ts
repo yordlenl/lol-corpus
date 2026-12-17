@@ -150,7 +150,8 @@ export interface CollectionLabels {
 }
 
 export type QuoteLang = Lang | 'ko';
-export type TranslationKind = 'original' | 'official' | 'learning' | '';
+/** original 原文；official 官方文字；learning 學習譯文；dub 官方配音的聽寫稿 */
+export type TranslationKind = 'original' | 'official' | 'learning' | 'dub' | '';
 
 /** 台詞：照 spec「台詞資料格式」存 */
 export interface Quote {
@@ -169,6 +170,39 @@ export interface Quote {
   nonverbal?: boolean;
   /** 虛構語言（例如納爾語） */
   fictionalLanguage?: boolean;
+}
+
+/** 一個語音檔：LoL Wiki 上的檔名（播放網址用 voiceUrl() 組出來，音檔不下載到本機） */
+export interface VoiceAudio {
+  file: string;
+  /** 哪一款造型的語音（Wiki 的造型名，Original 是原版） */
+  skin?: string;
+  /** Wiki 沒有轉好的 mp3，只有 ogg */
+  ogg?: true;
+}
+
+/** 一句英文語音台詞 */
+export interface VoiceLine {
+  /** 情境，例如「Movement / First Move」 */
+  section: string;
+  /** 更細的情境，例如「First Encounter with Yasuo」 */
+  group?: string;
+  text: string;
+  /** 同一句在不同造型各錄一次時有好幾個 */
+  audio: VoiceAudio[];
+}
+
+/** 一組語音：一款（或共用語音的幾款）造型 */
+export interface VoiceSet {
+  name: string;
+  lines: VoiceLine[];
+}
+
+/** 一位英雄的全部英文語音台詞（voices/<英雄>.json，用到才連網讀） */
+export interface ChampionVoices {
+  champion: string;
+  source: string;
+  sets: VoiceSet[];
 }
 
 export interface Champion extends ChampionSummary {

@@ -237,8 +237,10 @@ export class LolTrilingual extends LitElement {
 
   render() {
     if (!this.text) return nothing;
-    // 韓文不是每段文字都有（台詞的韓文是空的、收藏的句子卡沒有這一欄），沒有就不佔一行
-    const visible = ROWS.filter((lang) => settings.current.rows[lang] && (lang !== 'ko' || Boolean(this.text!.ko?.length)));
+    // 不是每段文字都有每一種語言（例如台詞沒有韓文、語音台詞只有英文），沒有的就不佔一行
+    const visible = ROWS.filter((lang) => settings.current.rows[lang] && Boolean(this.text![lang]?.length));
+    // 只有英文的文字（語音台詞）：英文那行關掉時也要顯示，不然整段空白
+    if (!visible.length && this.text.en.length) visible.push('en');
     // 每一行用 white-space: pre-line 顯示換行，所以 <div> 裡不能有多餘的空白或換行
     const practicing = this.mode === 'practice' && this.practice;
     // 練習中英文一定要顯示；送出前單字不能點（避免查到答案）

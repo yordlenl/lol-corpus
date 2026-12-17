@@ -559,6 +559,159 @@ button {
   padding: 20px 24px 32px;
 }
 
+/* 台詞分頁下半：全部英文語音 */
+.voice-list {
+  margin-top: 12px;
+}
+
+.voice-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+}
+
+.voice-head h2 {
+  margin: 0;
+  color: var(--gold-light);
+  font-size: 20px;
+  letter-spacing: 0.075em;
+}
+
+.voice-count {
+  color: #a09b8c;
+  font-size: 14px;
+}
+
+.voice-head .voice-set {
+  width: auto;
+  max-width: 300px;
+}
+
+.voice-head .voice-search {
+  flex: 1;
+  width: auto;
+  min-width: 200px;
+}
+
+.voice-sections {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 14px 0 4px;
+}
+
+.voice-sections button {
+  min-height: 42px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #a09b8c;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.voice-sections button.on {
+  color: var(--gold-light);
+  border-bottom-color: var(--gold-light);
+}
+
+.voice-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.voice-heading {
+  padding: 18px 0 6px;
+  color: var(--gold);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.voice-line {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid rgba(120, 90, 40, 0.35);
+}
+
+.voice-text {
+  flex: 1;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+/* 播放鈕：和喇叭、關閉鈕一樣的金框圓鈕，大小方便手指點 */
+.voice-play {
+  flex: none;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  color: #cdbe91;
+  background: #1e2328;
+  border: 1px solid var(--gold-dark);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.voice-play.on {
+  color: var(--gold-light);
+  border-color: var(--gold);
+  box-shadow: 0 0 10px rgba(200, 170, 110, 0.5);
+}
+
+.voice-others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.voice-play.voice-skin {
+  width: auto;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 0;
+}
+
+.voice-error {
+  margin-top: 6px;
+  color: #e84057;
+  font-size: 14px;
+}
+
+.voice-more {
+  display: block;
+  min-height: 44px;
+  margin: 16px auto;
+  padding: 0 24px;
+  font: inherit;
+  font-weight: 700;
+  color: #cdbe91;
+  background: #1e2328;
+  border: 1px solid var(--gold);
+  cursor: pointer;
+}
+
+.voice-credit {
+  margin: 18px 0 0;
+  color: #7e7a6e;
+  font-size: 13px;
+}
+
 /* 造型：選到的造型大圖鋪滿整頁，名牌和子欄目疊在大圖上面（上緣壓暗，字才清楚） */
 .champion-detail[data-section='skins'] {
   background: #010a13;

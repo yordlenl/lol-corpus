@@ -51,7 +51,7 @@ import { decodePng, encodePng } from './png.ts';
 import { cutShopIcons, SHOP_ATLASES, type ShopAtlas } from './shop-icons.ts';
 import { cdragonAssetUrl, buildRunes } from './runes.ts';
 import { buildSummoners } from './summoners.ts';
-import { type QuotesFile, validateQuotes } from './quotes.ts';
+import { type DubFile, type QuotesFile, validateDub, validateQuotes, withDub } from './quotes.ts';
 import { attachKo, createHanjaConverter } from './korean.ts';
 
 type Lang = 'en' | 'zh_TW' | 'zh_CN';
@@ -162,12 +162,14 @@ async function main() {
   const quotesFile = JSON.parse(await readFile(join(CONTENT_DIR, 'quotes.json'), 'utf8')) as QuotesFile;
   const championIds = Object.keys(championFull.en.data).sort();
   validateQuotes(quotesFile, championIds);
+  const dubFile = JSON.parse(await readFile(join(CONTENT_DIR, 'quotes-dub.json'), 'utf8')) as DubFile;
+  validateDub(dubFile, quotesFile.quotes);
 
   await rm(DATA_DIR, { recursive: true, force: true });
   const champions: Champion[] = championIds.map((id) =>
     buildChampion(
       { en: championFull.en.data[id], zh_TW: championFull.zh_TW.data[id], zh_CN: championFull.zh_CN.data[id] },
-      quotesFile.quotes.filter((q) => q.champion === id),
+      quotesFile.quotes.filter((q) => q.champion === id).map((q) => withDub(q, championFull.en.data[id].key, dubFile)),
       onUnknownTag,
     ),
   );

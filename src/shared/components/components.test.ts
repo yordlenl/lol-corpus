@@ -162,6 +162,16 @@ describe('韓文那一行（漢諺混寫）', () => {
   });
 });
 
+describe('只有英文的文字（語音台詞）', () => {
+  it('沒有中文就不留空行；英文開關關掉時也照樣顯示', async () => {
+    const el = await mount('lol-trilingual', { text: { en: 'Hello there.', zh_TW: '', zh_CN: '' } });
+    expect(rowsOf(el)).toEqual(['en']);
+    await settings.setRow('en', false);
+    await el.updateComplete;
+    expect(rowsOf(el)).toEqual(['en']);
+  });
+});
+
 describe('練習模式', () => {
   const text = { en: 'Ahri throws the orb forward.', zh_TW: '阿璃丟出幻玉。', zh_CN: '阿狸丢出宝珠。' };
   const blanks = (extra = {}) => [{ index: 1, answer: 'throws', value: '', ...extra }];
@@ -211,11 +221,44 @@ describe('<lol-quote>', () => {
     const el = await mount('lol-quote', { quote });
     const root = el.shadowRoot!;
     expect(root.querySelector('.event')!.textContent).toBe('選用台詞');
-    expect(root.querySelector('button')!.textContent).toContain('播放原聲');
+    expect(root.querySelector('button')!.textContent).toContain('英文原聲');
+    // 沒有國服原聲就沒有那顆按鈕
+    expect(root.querySelectorAll('button[data-voice]')).toHaveLength(1);
     expect(root.querySelector('a')!.getAttribute('href')).toBe(quote.source);
     const tri = root.querySelector('lol-trilingual')!;
     await tri.updateComplete;
     expect([...tri.shadowRoot!.querySelectorAll('.badge')].map((b) => b.textContent)).toEqual(['學習譯文', '學習譯文']);
+  });
+
+  it('有國服原聲就多一顆按鈕；簡中那行是配音聽寫時標明；換播另一種語言會停掉前一個', async () => {
+    const played: Array<{ url: string; paused: boolean }> = [];
+    vi.stubGlobal(
+      'Audio',
+      class extends EventTarget {
+        entry: { url: string; paused: boolean };
+        constructor(url: string) {
+          super();
+          played.push((this.entry = { url, paused: false }));
+        }
+        async play() {}
+        pause() {
+          this.entry.paused = true;
+        }
+      },
+    );
+    const zh = 'https://raw.communitydragon.org/x/103.ogg';
+    const el = await mount('lol-quote', { quote: { ...quote, audio: { ...quote.audio, zh_CN: zh }, translation: { ...quote.translation, zh_CN: 'dub' } } });
+    const buttons = [...el.shadowRoot!.querySelectorAll<HTMLButtonElement>('button[data-voice]')];
+    expect(buttons.map((b) => b.textContent)).toEqual(['▶ 英文原聲', '▶ 國服原聲']);
+    const tri = el.shadowRoot!.querySelector('lol-trilingual')!;
+    await tri.updateComplete;
+    expect([...tri.shadowRoot!.querySelectorAll('.badge')].map((b) => b.textContent)).toEqual(['學習譯文', '國服配音聽寫']);
+    buttons[0].click();
+    buttons[1].click();
+    expect(played).toEqual([{ url: quote.audio.en, paused: true }, { url: zh, paused: false }]);
+    el.remove();
+    expect(played[1].paused).toBe(true);
+    vi.unstubAllGlobals();
   });
 
   it('虛構語言的台詞，英文單字不能點', async () => {
